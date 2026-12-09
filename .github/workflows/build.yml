@@ -66,6 +66,11 @@ jobs:
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation "com.google.mlkit:text-recognition:16.0.1"/' android/app/build.gradle
           grep -n "mlkit" android/app/build.gradle
 
+      - name: Signature fixe (mises à jour sans désinstaller)
+        run: |
+          mkdir -p ~/.android
+          if [ -f native/debug.keystore ]; then cp native/debug.keystore ~/.android/debug.keystore; echo "Clé fixe utilisée"; fi
+
       - name: Compilation APK
         working-directory: android
         run: |
@@ -81,4 +86,3 @@ jobs:
         with:
           name: PrixHook-${{ env.VERSION }}
           path: out/PrixHook-${{ env.VERSION }}.apk
- 
