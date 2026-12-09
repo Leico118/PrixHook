@@ -11,6 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Décompression du zip le plus récent (PrixHook-x.y.z.zip)
+        run: |
+          Z=$(ls PrixHook-*.zip 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$Z" ]; then echo "Zip utilisé : $Z"; unzip -o -q "$Z" -d .; else echo "Aucun zip, fichiers du dépôt utilisés"; fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,6 +27,23 @@ jobs:
 
       - name: Version
         run: echo "VERSION=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
+
+      - name: Polices (Gilroy si fournie, sinon Outfit)
+        run: |
+          mkdir -p www/fonts
+          shopt -s nullglob nocaseglob
+          for f in *.ttf *.otf; do
+            l=$(echo "$f" | tr 'A-Z' 'a-z'); ext="${l##*.}"
+            case "$l" in
+              *extrabold*|*semibold*) continue ;;
+              *heavy*) w=heavy ;;
+              *bold*) w=bold ;;
+              *regular*) w=regular ;;
+              *) continue ;;
+            esac
+            cp "$f" "www/fonts/gilroy-$w.$ext" && echo "Police : $f -> gilroy-$w.$ext"
+          done
+          curl -fsSL -o www/fonts/outfit.ttf "https://github.com/google/fonts/raw/main/ofl/outfit/Outfit%5Bwght%5D.ttf" || echo "Outfit non téléchargée (Google Fonts en ligne utilisé)"
 
       - name: Bibliothèques PDF hors-ligne
         run: |
@@ -36,6 +58,13 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Lecture de photo (ML Kit)
+        run: |
+          D=android/app/src/main/java/ch/prixhook/app
+          cp native/OcrPlugin.java native/MainActivity.java "$D/"
+          sed -i '0,/^dependencies {/s//dependencies {\n    implementation "com.google.mlkit:text-recognition:16.0.1"/' android/app/build.gradle
+          grep -n "mlkit" android/app/build.gradle
 
       - name: Compilation APK
         working-directory: android
@@ -52,3 +81,4 @@ jobs:
         with:
           name: PrixHook-${{ env.VERSION }}
           path: out/PrixHook-${{ env.VERSION }}.apk
+ 
