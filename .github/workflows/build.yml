@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -63,26 +67,3 @@ jobs:
         run: |
           D=android/app/src/main/java/ch/prixhook/app
           cp native/OcrPlugin.java native/MainActivity.java "$D/"
-          sed -i '0,/^dependencies {/s//dependencies {\n    implementation "com.google.mlkit:text-recognition:16.0.1"/' android/app/build.gradle
-          grep -n "mlkit" android/app/build.gradle
-
-      - name: Signature fixe (mises à jour sans désinstaller)
-        run: |
-          mkdir -p ~/.android
-          if [ -f native/debug.keystore ]; then cp native/debug.keystore ~/.android/debug.keystore; echo "Clé fixe utilisée"; fi
-
-      - name: Compilation APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Renommage
-        run: |
-          mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/PrixHook-${{ env.VERSION }}.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PrixHook-${{ env.VERSION }}
-          path: out/PrixHook-${{ env.VERSION }}.apk
