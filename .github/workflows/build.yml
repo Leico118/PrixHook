@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK + version web
 
 on:
   push:
@@ -39,7 +39,8 @@ jobs:
           for f in *.ttf *.otf; do
             l=$(echo "$f" | tr 'A-Z' 'a-z'); ext="${l##*.}"
             case "$l" in
-              *extrabold*|*semibold*) continue ;;
+              *extrabold*) continue ;;
+              *semibold*) w=semibold ;;
               *heavy*) w=heavy ;;
               *bold*) w=bold ;;
               *regular*) w=regular ;;
@@ -54,6 +55,17 @@ jobs:
           mkdir -p www/vendor
           curl -sSL -o www/vendor/html2canvas.min.js https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
           curl -sSL -o www/vendor/jspdf.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
+
+      - name: Préparer la version web (iPhone et navigateur)
+        run: |
+          rm -rf site && cp -r www site
+          rm -f site/fonts/gilroy-*
+          touch site/.nojekyll
+          find site -type f | sort
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
 
       - name: Dépendances
         run: npm install
@@ -100,3 +112,18 @@ jobs:
           touch build.log
           (echo '```'; grep -E "error:|FAILED|What went wrong|Could not|Exception|Caused by" build.log | head -60; echo '...'; tail -60 build.log; echo '```') > issue.md
           gh issue create -t "Échec de compilation ${{ github.run_number }}" -F issue.md
+
+  web:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Mettre en ligne la version web
+        id: deploy
+        uses: actions/deploy-pages@v4
