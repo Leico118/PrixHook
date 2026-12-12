@@ -103,4 +103,19 @@ jobs:
         run: |
           touch build.log
           (echo '```'; grep -E "error:|FAILED|What went wrong|Could not|Exception|Caused by" build.log | head -60; echo '...'; tail -60 build.log; echo '```') > issue.md
-          gh issue create -t "Échec de compilation ${{ github.run_number
+          gh issue create -t "Échec de compilation ${{ github.run_number }}" -F issue.md
+
+  web:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Mettre en ligne la version web
+        id: deploy
+        uses: actions/deploy-pages@v4
