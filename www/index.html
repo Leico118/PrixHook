@@ -5,84 +5,141 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c1c1c">
   <title>PrixHook</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="web-icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="PrixHook">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Outfit:wght@400;700;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/tags.css">
+  <link rel="stylesheet" href="css/fonts.css">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="mark">PH</span><span>PrixHook</span><small id="ver"></small></div>
+    <div class="brand"><span class="mark">PH</span><span>PrixHook</span><small id="ver"></small><button type="button" class="menu-btn" id="menuBtn" aria-label="Options">⋯</button></div>
     <nav class="tabs">
       <button data-tab="edit" class="on">Saisie</button>
       <button data-tab="preview">Aperçu A4 <span id="pageCount"></span></button>
     </nav>
+    <div class="upd" id="updBar" hidden><span id="updTxt"></span><button type="button" id="updBtn">⬇ Mettre à jour</button></div>
   </header>
 
   <main>
     <section id="tab-edit" class="tab on">
-      <div class="card import-card">
-        <h2>Importer des affiches</h2>
-        <p class="hint">PDF (chaque page A4 = 1 hook) ou photos. Plusieurs fichiers possibles.</p>
-        <label class="file-btn" id="fileBtn">
-          <input type="file" id="fileInput" accept="application/pdf,.pdf,image/*" multiple>
-          <span>Choisir des PDF / images</span>
+      <div class="card st-card">
+        <h2>Fichier de stock (ToolInABox)</h2>
+        <p class="hint">Importe le fichier .txt du Bloc-notes. La date est lue dans le nom du fichier (ex. « prix 12.12.txt »), sinon celle choisie ici. Chaque fichier est comparé au fichier plus ancien en mémoire : seuls les prix qui ont changé donnent une affiche. Rien n'est créé tant que tu ne touches pas « Créer les affiches ».</p>
+        <p class="msg err" id="fontWarn" hidden>⚠ Police Fnac pas installée (Réglages, en bas) : les prix ne sont pas encore identiques aux affiches.</p>
+        <label class="st-date">Date du fichier <input type="date" id="stDay"></label>
+        <label class="file-btn st-btn" id="stBtn"><input type="file" id="stFile" accept=".txt,text/plain"><span>📄 Importer un fichier de prix (.txt)</span></label>
+        <div class="ref-box" id="stRef"></div>
+        <label class="promo-sel">Affiches « bon plan » en :
+          <select id="setPromo">
+            <option value="bp">Bon plan (normal)</option>
+            <option value="sol">Soldes</option>
+            <option value="noel">Bon plan Noël</option>
+            <option value="bf">Black Friday</option>
+          </select>
+          <span class="hint">Seules les affiches bon plan changent de modèle, dans leur format habituel ; les prix de base restent normaux. Noël : A4 seulement.</span>
         </label>
-        <p class="msg" id="fileMsg"></p>
+        <p class="msg" id="stMsg"></p>
+        <div class="actions st-actions">
+          <button type="button" class="primary" id="stCreate" hidden>🖨 Créer les affiches</button>
+          <button type="button" class="ghost" id="stGo" hidden>Voir l'aperçu / PDF</button>
+          <button type="button" class="ghost danger" id="stClear">🗑 Vider les affiches</button>
+          <button type="button" class="ghost" id="stUndo" hidden>Annuler cet import</button>
+          <button type="button" class="ghost danger" id="stReset" hidden>Repartir de zéro (point 0)</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h2 class="form-title">Saisie manuelle</h2>
-        <form id="form" autocomplete="off" novalidate>
-          <label>Nom du produit<input name="name" placeholder="JBL Tune 735BT Noir 76h d'autonomie"></label>
-          <label>SKU<input name="sku" inputmode="numeric" placeholder="15677945"></label>
+      <details class="card form-card" id="formCard">
+        <summary class="form-title">Affiche ponctuelle (photo, SKU ou à la main)</summary>
+        <form id="form" autocomplete="off" novalidate class="is-std">
+          <label class="file-btn" id="ocrBtn"><input type="file" id="ocrFile" accept="image/*" capture="environment"><span>📷 Photo d'une affiche ou d'une étiquette</span></label>
+          <p class="hint">La photo sert à lire le SKU (et le nom, le prix). Si le SKU est dans tes fichiers de prix, tout se remplit tout seul. Vérifie et corrige le prix si besoin.</p>
+          <p class="msg" id="ocrMsg"></p>
+          <div class="seg" id="typeSeg" hidden>
+            <button type="button" data-type="std" class="on">Standard</button>
+            <button type="button" data-type="bp">Bon plan</button>
+            <button type="button" data-type="bf">Black Friday</button>
+          </div>
+          <input type="hidden" name="type" value="std">
+          <label>Prix<select id="priceSel">
+            <option value="fnac">Prix Fnac</option>
+            <option value="adh">Prix Fnac + adhérent −5 %</option>
+            <option value="promo">Promotion…</option>
+          </select></label>
+          <label id="promoLab" hidden>Promotion<select id="promoSel">
+            <option value="bp">Bon plan</option>
+            <option value="sol">Soldes</option>
+            <option value="noel">Bon plan Noël</option>
+            <option value="bf">Black Friday</option>
+          </select></label>
+          <select id="themeSel" hidden><option value="std"></option><option value="bp"></option><option value="sol"></option><option value="noel"></option><option value="bf"></option></select>
+          <label class="fmt-f">Format<select name="fmtk"></select></label>
+          <label class="p70-only">Type de produit (cases de l'affiche)<select name="cat"><option value="">Automatique (d'après le nom)</option></select></label>
+          <label>Nom du produit<input name="name" placeholder="IPAD AIR 11 WIFI 128"></label>
+          <label class="solcat-only">Jusqu'à −… %<input name="upto" inputmode="numeric" placeholder="25"></label>
+          <label class="noel-only nocat">Infos sous le nom <span class="opt">(facultatif, ex. ROSE / BLANCHE / NOIRE)</span><input name="sub" placeholder="facultatif"></label>
           <div class="row">
-            <label>Prix barré<input name="oldPrice" inputmode="decimal" placeholder="79.95"></label>
-            <label>Prix final<input name="newPrice" inputmode="decimal" placeholder="49.95"></label>
+            <label>SKU<input name="sku" inputmode="numeric" placeholder="15569610"><button type="button" class="ghost mini" id="skuFill">🔎 Remplir avec le fichier de prix</button></label>
+            <label class="fnac-only">Référence (2e ligne)<input name="ref" placeholder="facultatif"></label>
+          </div>
+          <label class="check std-only" hidden><input type="checkbox" name="noAdh"> Pas de prix adhérent −5 % (accessoire, consommable…)</label>
+          <label class="big-only">EAN<input name="ean" inputmode="numeric" placeholder="facultatif"></label>
+          <label class="p70-only">Intitulés des cases <span class="opt">(8 lignes, facultatif)</span><textarea name="labels" rows="4"></textarea></label>
+          <label class="big-only">Caractéristiques <span class="opt">(facultatif, une ligne par case)</span><textarea name="specs" rows="4"></textarea><span class="hint" id="specHint"></span></label>
+          <div class="row">
+            <label class="old-f">Prix barré <span class="opt">(facultatif en bon plan)</span><input name="oldPrice" inputmode="decimal" placeholder="649"></label>
+            <label class="new-f"><span class="new-l">Prix</span><input name="newPrice" inputmode="decimal" placeholder="579"></label>
           </div>
           <div class="row">
-            <label>Remise %<input name="pct" inputmode="numeric" placeholder="auto"></label>
+            <label class="bf-only">Remise %<input name="pct" inputmode="numeric" placeholder="auto"></label>
             <label>Exemplaires<input name="copies" type="number" min="1" max="99" value="1"></label>
           </div>
-          <label>Validité<input name="validity" placeholder="Offre valable du 20.11 au 31.12.2026"></label>
+          <label class="bf-only">Validité<input name="validity" placeholder="Offre valable du 20.11 au 31.12.2026"></label>
           <p class="calc" id="calcBf"></p>
           <p class="msg err" id="formMsg"></p>
+          <p class="msg" id="soloMsg"></p>
           <div class="actions">
             <button type="submit" class="primary" id="submitBtn">Ajouter le hook</button>
+            <button type="button" class="ghost" id="soloPdf">📄 PDF de cette affiche seule</button>
             <button type="button" class="ghost" id="cancelEdit" hidden>Annuler</button>
           </div>
         </form>
-      </div>
+      </details>
 
       <div class="card">
         <div class="card-head">
           <h2>Hooks <span id="count"></span></h2>
-          <button type="button" class="ghost danger" id="clearAll">Tout effacer</button>
+          <button type="button" class="ghost danger" id="clearAll" hidden>Tout effacer</button>
         </div>
         <ul id="list" class="list"></ul>
       </div>
 
-      <details class="card">
-        <summary>Importer (JSON fourni par Claude)</summary>
-        <textarea id="importText" rows="6" placeholder='[{"name":"JBL Tune 735BT","sku":"15677945","oldPrice":79.95,"newPrice":49.95,"pct":37}]'></textarea>
-        <div class="actions">
-          <button type="button" class="primary" id="importBtn">Importer</button>
-          <button type="button" class="ghost" id="exportJson">Copier la sauvegarde</button>
-        </div>
-        <p class="msg" id="importMsg"></p>
-      </details>
 
       <details class="card">
         <summary>Réglages</summary>
-        <label class="check"><input type="checkbox" id="setCut"> Traits de coupe</label>
+        <label class="check"><input type="checkbox" id="setCut"> Traits de coupe (Black Friday)</label>
+        <p class="hint">Par page A4 : 12 hooks · 3 allongés · 2 en 70 × 140 · 1 en 18 × 18.</p>
+        <h3 class="set-h">Police Fnac (Gilroy)</h3>
+        <p class="hint">À faire une fois sur chaque téléphone : importe le fichier <b>PrixHook-polices.txt</b> (reçu à part, ne pas le mettre sur GitHub).</p>
+        <label class="file-btn"><input type="file" id="fontPackFile" accept=".txt,text/plain"><span>🔤 Importer la police Fnac</span></label>
+        <p class="msg" id="fontPackMsg"></p>
+
       </details>
     </section>
 
     <section id="tab-preview" class="tab">
       <div class="toolbar">
-        <button type="button" class="primary" id="pdfBtn">Exporter en PDF</button>
+        <button type="button" class="primary" id="pdfBtn">📤 Partager (mail…)</button>
+        <button type="button" class="ghost" id="saveBtn">💾 Enregistrer seulement</button>
         <button type="button" class="ghost" id="printBtn">Imprimer</button>
       </div>
       <p class="msg" id="pdfMsg"></p>
@@ -91,16 +148,24 @@
   </main>
 </div>
 
+<div id="modal" class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true"><div id="modalBody"></div></div></div>
 <div id="printArea"></div>
 
 <script src="js/libs.js"></script>
 <script src="js/pricing.js"></script>
-<script src="js/parser.js"></script>
+<script src="js/formats.js"></script>
 <script src="js/render.js"></script>
-<script src="js/digits.js"></script>
-<script src="js/template.js"></script>
-<script src="js/importer.js"></script>
+<script src="js/fontpack.js"></script>
+<script src="js/kerndata.js"></script>
+<script src="js/stock.js"></script>
+<script src="js/pdfwriter.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>
+<script>
+  /* Version web (iPhone, navigateur) : fonctionne aussi hors connexion une fois ouverte */
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
 </body>
 </html>

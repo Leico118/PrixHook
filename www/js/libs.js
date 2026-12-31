@@ -3,30 +3,15 @@ window.PH = window.PH || {};
 
 PH.libs = (function () {
   const LIBS = {
-    html2canvas: {
-      test: () => window.html2canvas,
-      local: 'vendor/html2canvas.min.js',
-      cdn: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+    tesseract: {
+      test: () => window.Tesseract,
+      local: 'vendor/tesseract.min.js',
+      cdn: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
     },
     jspdf: {
       test: () => window.jspdf && window.jspdf.jsPDF,
       local: 'vendor/jspdf.umd.min.js',
       cdn: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-    },
-    pdfjs: {
-      test: () => window.pdfjsLib,
-      local: 'vendor/pdf.min.js',
-      cdn: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-      after(src) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = src.startsWith('http')
-          ? 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
-          : 'vendor/pdf.worker.min.js';
-      }
-    },
-    tesseract: {
-      test: () => window.Tesseract,
-      local: 'vendor/tesseract.min.js',
-      cdn: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
     }
   };
 

@@ -5,8 +5,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: build-prixhook
+  cancel-in-progress: true
+
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -15,10 +19,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Décompression du zip le plus récent (PrixHook-x.y.z.zip)
+      - name: Fichiers de l'appli (dépôt + zip le plus récent)
         run: |
           Z=$(ls PrixHook-*.zip 2>/dev/null | sort -V | tail -1 || true)
-          if [ -n "$Z" ]; then echo "Zip utilisé : $Z"; unzip -o -q "$Z" -d .; else echo "Aucun zip, fichiers du dépôt utilisés"; fi
+          RV=$(node -p "require('./package.json').version" 2>/dev/null || echo 0.0.0)
+          if [ -n "$Z" ]; then
+            mkdir -p /tmp/z && unzip -o -q "$Z" -d /tmp/z
+            ZV=$(node -p "require('/tmp/z/package.json').version" 2>/dev/null || echo 0.0.0)
+            if [ "$(printf '%s\n%s\n' "$RV" "$ZV" | sort -V | tail -1)" = "$ZV" ] && [ "$ZV" != "$RV" ]; then
+              echo "Zip $Z ($ZV) plus récent que le dépôt ($RV) : zip utilisé"; cp -r /tmp/z/. .
+            else
+              echo "Dépôt ($RV) utilisé, fichiers manquants (images…) pris dans $Z"; cp -r --update=none /tmp/z/. . || true
+            fi
+          fi
+          find . -name '*.b64' -not -path './node_modules/*' | while read f; do base64 -d "$f" > "${f%.b64}" && rm "$f" && echo "Décodé : ${f%.b64}"; done
 
       - uses: actions/setup-node@v4
         with:
@@ -95,6 +109,17 @@ jobs:
         with:
           name: PrixHook-${{ env.VERSION }}
           path: out/PrixHook-${{ env.VERSION }}.apk
+
+      - name: Publier l'APK (bouton « Mettre à jour » de l'appli)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="v${{ env.VERSION }}"; F="out/PrixHook-${{ env.VERSION }}.apk"
+          if gh release view "$T" >/dev/null 2>&1; then
+            gh release upload "$T" "$F" --clobber
+          else
+            gh release create "$T" "$F" -t "PrixHook ${{ env.VERSION }}" -n "Version ${{ env.VERSION }}" --latest
+          fi
 
       - name: Signaler un échec (Claude peut lire l'erreur)
         if: failure()

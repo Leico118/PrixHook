@@ -1,0 +1,15 @@
+/* Police des modèles Fnac.
+   Gilroy (police payante) : utilisée si ses fichiers ont été déposés dans le dépôt (copiés ici à la compilation).
+   Sinon Outfit, la plus proche en libre (copie locale, puis Google Fonts). */
+@font-face { font-family: 'PHGilroy'; font-weight: 400; src: url('../fonts/gilroy-regular.ttf'), url('../fonts/gilroy-regular.otf'); }
+@font-face { font-family: 'PHGilroy'; font-weight: 700; src: url('../fonts/gilroy-bold.ttf'), url('../fonts/gilroy-bold.otf'); }
+@font-face { font-family: 'PHGilroy'; font-weight: 900; src: url('../fonts/gilroy-heavy.ttf'), url('../fonts/gilroy-heavy.otf'); }
+@font-face { font-family: 'PHOutfit'; font-weight: 100 900; src: url('../fonts/outfit.ttf'); }
+@font-face { font-family: 'PHGilroy'; font-weight: 600; src: url('../fonts/gilroy-semibold.ttf'), url('../fonts/gilroy-semibold.otf'); }
+/* Centimes des grands formats : Times New Roman Bold dans les PDF → Liberation Serif Bold (mêmes mesures, libre) */
+@font-face { font-family: 'PHSerifBold'; font-weight: 700; src: url('../fonts/serif-bold.ttf'); }
+/* Poppins (police libre, OFL) : modèles Soldes hook / magnet / 70×150, extraite des PDF officiels */
+@font-face { font-family: 'PHPoppins'; font-weight: 700; src: url('../fonts/poppins-bold.ttf'); unicode-range: U+0020, U+0022, U+0024, U+0027, U+002B, U+002D-0039, U+0041-005A, U+005F, U+00C9, U+2013; }
+@font-face { font-family: 'PHPoppins'; font-weight: 400; src: url('../fonts/poppins-regular.ttf'); unicode-range: U+0020, U+002D-002E, U+0030-0039, U+0041-0045, U+0048-0049, U+004B-004E, U+0052-0054, U+0056, U+0061, U+0064, U+0069, U+006C, U+0074-0075, U+00C9, U+00E9; }
+@font-face { font-family: 'PHPoppins'; font-weight: 300; src: url('../fonts/poppins-light.ttf'); unicode-range: U+0020, U+002D-002E, U+0030-0039, U+0041-0045, U+0048-0049, U+004B-004E, U+0052-0054, U+00C9, U+2013; }
+@font-face { font-family: 'PHPoppins'; font-weight: 300; src: url('../fonts/poppins-light2.ttf'); unicode-range: U+004F; }
