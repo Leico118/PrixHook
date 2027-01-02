@@ -1,5 +1,5 @@
 /* PrixHook web : réseau d'abord (mises à jour immédiates), copie locale si pas de réseau */
-const CACHE = 'prixhook-web-v36';
+const CACHE = 'prixhook-web-v37';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())

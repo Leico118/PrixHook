@@ -1,6 +1,6 @@
 {
   "name": "prixhook",
-  "version": "0.18.6",
+  "version": "0.18.7",
   "private": true,
   "description": "Générateur de balises de prix hook A4 (standard, bon plan, Black Friday) — import du fichier de stock ToolInABox (.txt)",
   "scripts": {

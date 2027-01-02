@@ -1,7 +1,7 @@
 /* PrixHook — interface (saisie, liste, import, réglages, aperçu) */
 (function () {
   const P = PH.pricing, R = PH.render, X = PH.exporter;
-  const VERSION = '0.18.6';
+  const VERSION = '0.18.7';
   const KEY = 'prixhook.v2';
   const DEF = { cut: true, promo: 'bp' };
 
@@ -488,7 +488,16 @@
          Même jour réimporté : on ne garde que ce qui venait déjà des jours précédents. */
       const prev = state.pending;
       let carried = 0;
-      const keepPrev = prev && prev.created === false && prev.day <= res.day && Array.isArray(prev.jobs);
+      /* fichier plus ancien que le plus récent en mémoire : il sert seulement de référence */
+      const newer = ST.info().map(x => x.day).filter(d => d > res.day).sort().pop();
+      if (newer) {
+        msg.className = 'msg err';
+        msg.innerHTML = `⚠ Le fichier du ${ST.showDate(res.day)} est plus ancien que celui du ${ST.showDate(newer)} déjà en mémoire : il est gardé comme référence, sans affiches. <b>Réimporte maintenant le fichier du ${ST.showDate(newer)}</b> pour avoir les bonnes affiches (toujours du plus ancien au plus récent).`;
+        stockRef();
+        return;
+      }
+      /* un « point 0 » (premier fichier, toutes les affiches) n'est jamais reporté sur le jour suivant */
+      const keepPrev = prev && prev.created === false && !prev.point0 && prev.day <= res.day && Array.isArray(prev.jobs);
       if (keepPrev) {
         const same = prev.day === res.day;
         const now = new Map((res.list || []).map(it => [String(it.sku), it]));
